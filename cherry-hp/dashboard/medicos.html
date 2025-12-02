@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Médicos - Clínica Médica</title>
+<link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <h2>CherryHP</h2>
+        </div>
+        <div class="sidebar-menu">
+            <div onclick="window.location.href = 'index.html'" class="menu-item">🏠 Dashboard</div>
+            <div onclick="window.location.href = 'pacientes.html'" class="menu-item">👨‍👩‍👧‍👦 Pacientes</div>
+            <div onclick="window.location.href = 'consultas.html'" class="menu-item">📅 Consultas</div>
+            <div onclick="window.location.href = 'medicos.html'" class="menu-item active">👨‍⚕️ Médicos</div>
+            <div onclick="window.location.href = 'prontuarios.html'" class="menu-item">📋 Prontuários</div>
+            <div onclick="window.location.href = 'financeiro.html'" class="menu-item">💰 Financeiro</div>
+            <div onclick="window.location.href = 'configuracoes.html'" class="menu-item">⚙️ Configurações</div>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h1>Gerenciamento de Médicos</h1>
+            <div class="user-info">
+                <div class="user-avatar">AD</div>
+                <span>Admin</span>
+                <button class="logout-btn">Sair</button>
+            </div>
+        </div>
+
+        <div class="page-title">
+            <input type="text" id="busca-medico" placeholder="Buscar médico..." class="search-input">
+            <button onclick="window.location.href='../cadastro/medico.html'" class="btn btn-primary">Novo Médico</button>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Médicos Cadastrados</h3>
+            </div>
+
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Nome</th>
+                        <th>CRM</th>
+                        <th>CPF</th>
+                        <th>Telefone</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                </thead>
+                <tbody id="tabela-corpo">
+                    <!-- Médicos serão inseridos aqui via JS -->
+                </tbody>
+            </table>
+
+            <div class="pagination">
+                <button id="anterior" class="btn">Anterior</button>
+                <span id="pagina-atual">1</span>
+                <button id="proximo" class="btn">Próxima</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let medicos = JSON.parse(localStorage.getItem('medicos')) || [];
+let pagina = 1;
+const porPagina = 5;
+
+function renderizarTabela() {
+    const tabela = document.getElementById('tabela-corpo');
+    const busca = document.getElementById('busca-medico').value.toLowerCase();
+
+    let filtrados = medicos.filter(m => 
+        m.nome.toLowerCase().includes(busca) || m.crm.toLowerCase().includes(busca)
+    );
+
+    const totalPaginas = Math.ceil(filtrados.length / porPagina);
+    if(pagina > totalPaginas) pagina = totalPaginas || 1;
+
+    const inicio = (pagina-1) * porPagina;
+    const fim = inicio + porPagina;
+    const paginados = filtrados.slice(inicio, fim);
+
+    tabela.innerHTML = '';
+    paginados.forEach((m, i) => {
+        const indexReal = medicos.indexOf(m);
+        tabela.innerHTML += `
+            <tr>
+                <td>${m.nome}</td>
+                <td>${m.crm}</td>
+                <td>${m.cpf}</td>
+                <td>${m.telefone}</td>
+                <td><span class="status-badge ${m.status === 'Ativo' ? 'active' : 'inactive'}">${m.status}</span></td>
+                <td>
+                    <button class="btn btn-primary" onclick="editarMedico(${indexReal})">Editar</button>
+                    <button class="btn btn-danger" onclick="toggleStatus(${indexReal})">${m.status === 'Ativo' ? 'Desativar' : 'Ativar'}</button>
+                </td>
+            </tr>
+        `;
+    });
+
+    document.getElementById('pagina-atual').textContent = pagina;
+}
+
+// Função editar
+function editarMedico(index) {
+    window.location.href = `../cadastro/medico.html?editar=${index}`;
+}
+
+// Ativar/desativar
+function toggleStatus(index) {
+    medicos[index].status = medicos[index].status === 'Ativo' ? 'Inativo' : 'Ativo';
+    localStorage.setItem('medicos', JSON.stringify(medicos));
+    renderizarTabela();
+}
+
+// Paginação
+document.getElementById('anterior').addEventListener('click', () => {
+    if(pagina > 1){ pagina--; renderizarTabela(); }
+});
+document.getElementById('proximo').addEventListener('click', () => {
+    const totalPaginas = Math.ceil(medicos.length / porPagina);
+    if(pagina < totalPaginas){ pagina++; renderizarTabela(); }
+});
+
+// Busca
+document.getElementById('busca-medico').addEventListener('input', () => {
+    pagina = 1;
+    renderizarTabela();
+});
+
+renderizarTabela();
+</script>
+</body>
+</html>
